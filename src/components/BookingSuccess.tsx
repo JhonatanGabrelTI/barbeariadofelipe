@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, CheckCircle, Download, Phone, RefreshCw } from 'lucide-react'
+import { CalendarDays, CheckCircle, Download, Phone, RefreshCw, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { BookingReceipt } from '@/lib/bookingReceipt'
 
@@ -11,7 +11,22 @@ export type BookingConfirmation = {
     receipt: BookingReceipt | null
 }
 
-type PreparedReceipt = { href: string; filename: string; base64: string }
+type PreparedReceipt = { href: string; filename: string; file: File | null }
+
+function supportsFileSharing(file: File | null) {
+    if (!file || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false
+    try {
+        return navigator.canShare({ files: [file] })
+    } catch {
+        return false
+    }
+}
+
+// O iPad em modo desktop também usa WebKit e pode se identificar como Mac.
+function isAppleMobileDevice() {
+    return /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
 
 /** A confirmação é uma tela própria, não um modal que pode fechar no celular.
  * O documento é preparado localmente e baixado apenas após toque/clique do cliente.
@@ -25,6 +40,8 @@ export function BookingSuccess({ confirmation, whatsappNumber, onDone }: {
     const [pdf, setPdf] = useState<PreparedReceipt | null>(null)
     const [failed, setFailed] = useState(false)
     const [attempt, setAttempt] = useState(0)
+    const [sharing, setSharing] = useState(false)
+    const [saveNotice, setSaveNotice] = useState('')
 
     useEffect(() => {
         // Mesmo que o formulário estivesse no fim da página, exibe a confirmação no topo.
@@ -44,15 +61,14 @@ export function BookingSuccess({ confirmation, whatsappNumber, onDone }: {
                 if (disposed) return
                 const filename = bookingReceiptFilename(receipt)
                 const bytes = new Uint8Array(createBookingReceiptPdf(receipt).output('arraybuffer'))
-                const chunks: string[] = []
-                for (let offset = 0; offset < bytes.length; offset += 8192) {
-                    chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 8192)))
-                }
-                const base64 = btoa(chunks.join(''))
-                // No ambiente Vite local, sem a função da Vercel, o download
-                // continua disponível pelo link de arquivo, sem target="_blank".
-                href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
-                setPdf({ href, filename, base64 })
+                // O arquivo já está pronto antes do usuário tocar no botão.
+                // Não depende de API, rede, POST, popup ou geração assíncrona no clique.
+                const file = typeof File === 'function'
+                    ? new File([bytes], filename, { type: 'application/pdf' })
+                    : null
+                const blob = file ?? new Blob([bytes], { type: 'application/pdf' })
+                href = URL.createObjectURL(blob)
+                setPdf({ href, filename, file })
             })
             .catch(() => {
                 if (!disposed) setFailed(true)
@@ -62,6 +78,25 @@ export function BookingSuccess({ confirmation, whatsappNumber, onDone }: {
             if (href) URL.revokeObjectURL(href)
         }
     }, [confirmation.receipt, attempt])
+
+    const canShareFile = supportsFileSharing(pdf?.file ?? null)
+    const preferNativeSave = canShareFile && isAppleMobileDevice()
+
+    const saveUsingDevice = async () => {
+        if (!pdf?.file || !canShareFile || sharing) return
+        setSharing(true)
+        setSaveNotice('')
+        try {
+            // Chamada direta dentro do toque: preserva a ativação que iOS exige.
+            await navigator.share({ files: [pdf.file] })
+        } catch (error) {
+            setSaveNotice(error instanceof Error && error.name === 'AbortError'
+                ? 'Salvamento cancelado. Você pode tentar novamente.'
+                : 'Não foi possível abrir as opções de salvamento. Use o botão de download direto.')
+        } finally {
+            setSharing(false)
+        }
+    }
 
     const message = `Olá! Acabei de agendar um(a) *${confirmation.service}* com *${confirmation.professional}* para o dia *${confirmation.date}* às *${confirmation.time}*. Gostaria de confirmar!`
 
@@ -100,24 +135,38 @@ export function BookingSuccess({ confirmation, whatsappNumber, onDone }: {
 
                     {pdf ? (
                         <>
-                            {import.meta.env.DEV ? (
-                                <Button asChild className="min-h-14 w-full whitespace-normal rounded-xl bg-[#047857] py-3 text-base font-bold text-white hover:bg-[#065f46]">
-                                    <a href={pdf.href} download={pdf.filename}>
-                                        <Download className="size-5" aria-hidden="true" /> Baixar comprovante (PDF)
-                                    </a>
-                                </Button>
-                            ) : (
-                                <form method="post" action="/api/baixar-comprovante" encType="application/x-www-form-urlencoded">
-                                    <input type="hidden" name="filename" value={pdf.filename} />
-                                    <input type="hidden" name="pdf" value={pdf.base64} />
-                                    <Button type="submit" className="min-h-14 w-full whitespace-normal rounded-xl bg-[#047857] py-3 text-base font-bold text-white hover:bg-[#065f46]">
-                                        <Download className="size-5" aria-hidden="true" /> Baixar comprovante (PDF)
+                            {preferNativeSave ? (
+                                <>
+                                    <Button type="button" disabled={sharing} onClick={() => void saveUsingDevice()} className="min-h-14 w-full whitespace-normal rounded-xl bg-[#047857] py-3 text-base font-bold text-white hover:bg-[#065f46]">
+                                        <Download className="size-5" aria-hidden="true" /> {sharing ? 'Abrindo opções...' : 'Baixar comprovante (PDF)'}
                                     </Button>
-                                </form>
+                                    <p className="text-center text-xs leading-relaxed text-[#52655b]">
+                                        No iPhone, escolha “Salvar em Arquivos” e selecione onde guardar o PDF.
+                                    </p>
+                                    <Button asChild variant="outline" className="min-h-11 w-full whitespace-normal rounded-xl border-[#a9cfb7] bg-[#ffffff] font-bold text-[#166534] hover:bg-[#f0fdf4]">
+                                        <a href={pdf.href} download={pdf.filename}>
+                                            <Download className="size-4" aria-hidden="true" /> Baixar diretamente
+                                        </a>
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <Button asChild className="min-h-14 w-full whitespace-normal rounded-xl bg-[#047857] py-3 text-base font-bold text-white hover:bg-[#065f46]">
+                                        <a href={pdf.href} download={pdf.filename}>
+                                            <Download className="size-5" aria-hidden="true" /> Baixar comprovante (PDF)
+                                        </a>
+                                    </Button>
+                                    <p className="text-center text-xs leading-relaxed text-[#52655b]">
+                                        Procure o PDF na pasta Downloads ou Arquivos do aparelho.
+                                    </p>
+                                    {canShareFile && (
+                                        <Button type="button" variant="outline" disabled={sharing} onClick={() => void saveUsingDevice()} className="min-h-11 w-full whitespace-normal rounded-xl border-[#a9cfb7] bg-[#ffffff] font-bold text-[#166534] hover:bg-[#f0fdf4]">
+                                            <Share2 className="size-4" aria-hidden="true" /> {sharing ? 'Abrindo opções...' : 'Salvar em Arquivos / Compartilhar'}
+                                        </Button>
+                                    )}
+                                </>
                             )}
-                            <p className="text-center text-xs leading-relaxed text-[#52655b]">
-                                Após baixar, procure o arquivo na pasta Downloads ou Arquivos do seu aparelho.
-                            </p>
+                            {saveNotice && <p role="status" className="text-center text-sm text-[#9a3412]">{saveNotice}</p>}
                         </>
                     ) : failed ? (
                         <div role="status" className="space-y-2">
