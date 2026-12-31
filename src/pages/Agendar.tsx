@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/contexts/AuthContext'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useAgendamentos } from '@/hooks/useAgendamentos'
+import type { BookingReceipt } from '@/lib/bookingReceipt'
+import { BookingSuccess, type BookingConfirmation } from '@/components/BookingSuccess'
 import { useAgendamentosPublic } from '@/hooks/useAgendamentosPublic'
 import { useBlockedSlots } from '@/hooks/useBlockedSlots'
 import { useDisponibilidade } from '@/hooks/useDisponibilidade'
@@ -21,7 +23,7 @@ import {
 import { toast } from 'sonner'
 import { format, addDays, addMinutes, isBefore, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { Scissors, Clock, CheckCircle, CalendarOff, Ban, Mail, AlertTriangle, Info, Phone, RefreshCw, Sparkles, ChevronRight, Shield, UserPlus } from 'lucide-react'
+import { Scissors, Clock, CheckCircle, CalendarOff, Ban, Mail, AlertTriangle, Info, RefreshCw, Sparkles, ChevronRight, Shield, UserPlus } from 'lucide-react'
 import { IS_SAO_JOAO, IS_COPA } from '../config'
 import { BARBEIROS, getBarbeiro } from '@/data/barbeiros'
 import { barbershopDateTimeToDate, formatBarbershopDateTime, getBarbershopDateKey } from '@/lib/time'
@@ -108,13 +110,7 @@ export function Agendar() {
     const bookingLock = useRef(false)
     const [isLoggingIn, setIsLoggingIn] = useState(false)
     const [magicLinkSent, setMagicLinkSent] = useState(false)
-    const [showSuccessDialog, setShowSuccessDialog] = useState(false)
-    const [lastBookingDetails, setLastBookingDetails] = useState<{
-        service?: string,
-        professional?: string,
-        date?: string,
-        time?: string
-    } | null>(null)
+    const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null)
     const [step, setStep] = useState<'service' | 'professional' | 'datetime' | 'review'>('service')
 
     // Pre-fill name from metadata if logged in
@@ -227,7 +223,7 @@ export function Agendar() {
                 throw new Error('Esse horário não está mais disponível. Escolha outro horário.')
             }
 
-            await createAgendamento.mutateAsync({
+            const booking = await createAgendamento.mutateAsync({
                 whatsapp,
                 nome_cliente: nomeCliente || undefined,
                 servico: service?.name || '',
@@ -239,18 +235,28 @@ export function Agendar() {
                 description: 'Confirme seu horário no WhatsApp abaixo.',
             })
 
-            setLastBookingDetails({
-                service: service?.name,
-                professional: getBarbeiro(selectedBarbeiro)?.nome,
-                date: format(dateTime, "dd/MM/yyyy"),
-                time: selectedTime
-            })
+            // Exibe a confirmação em uma tela dedicada. Nenhum download automático:
+            // o cliente decide salvar o documento por uma ação explícita.
+            const receipt: BookingReceipt | null = booking?.id && booking.status === 'confirmado'
+                ? {
+                    id: booking.id,
+                    client: booking.nome_cliente || nomeCliente,
+                    professional: getBarbeiro(booking.barbeiro_id)?.nome || getBarbeiro(selectedBarbeiro)?.nome || 'Barbeiro',
+                    service: booking.servico,
+                    dataHora: booking.data_hora,
+                    duration: booking.duracao_minutos ?? null,
+                    price: service?.price ?? null,
+                }
+                : null
 
             setShowConfirmDialog(false)
-            setShowSuccessDialog(true)
-
-            // Note: We don't clear the fields yet so they can be used for the WhatsApp message
-            // They will be cleared when the success dialog is closed
+            setConfirmation({
+                service: receipt?.service || service?.name || '',
+                professional: receipt?.professional || getBarbeiro(selectedBarbeiro)?.nome || 'Barbeiro',
+                date: format(selectedDate, 'dd/MM/yyyy'),
+                time: selectedTime,
+                receipt,
+            })
         } catch (error: any) {
             toast.error(error.message || '❌ Erro ao agendar. Por favor, tente novamente.')
             // Immediately refetch to show the updated availability after a failed booking
@@ -349,6 +355,25 @@ export function Agendar() {
         if (!selectedDate) return 0
         return timeSlots.filter(t => getSlotBlockReason(t) === null).length
     }, [selectedDate, getSlotBlockReason])
+
+    if (confirmation) {
+        return (
+            <BookingSuccess
+                confirmation={confirmation}
+                whatsappNumber={WHATSAPP_NUMBER}
+                onDone={() => {
+                    setSelectedDate(undefined)
+                    setSelectedTime(null)
+                    setSelectedService(null)
+                    setSelectedBarbeiro(null)
+                    setNomeCliente('')
+                    setStep('service')
+                    setConfirmation(null)
+                    window.scrollTo(0, 0)
+                }}
+            />
+        )
+    }
 
     // Auth Loading
     if (authLoading) {
@@ -1069,64 +1094,6 @@ export function Agendar() {
                 </DialogContent>
             </Dialog>
 
-            {/* ─── Success Dialog ─── */}
-            <Dialog open={showSuccessDialog} onOpenChange={(open) => {
-                setShowSuccessDialog(open)
-                if (!open) {
-                    // Reset everything when closing
-                    setSelectedDate(undefined)
-                    setSelectedTime(null)
-                    setSelectedService(null)
-                    setSelectedBarbeiro(null)
-                    setNomeCliente('')
-                    setStep('service')
-                    setLastBookingDetails(null)
-                }
-            }}>
-                <DialogContent className="sm:max-w-md rounded-3xl p-8 text-center overflow-hidden relative">
-                    {/* Background gradient */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-white to-white pointer-events-none" />
-
-                    <div className="relative">
-                        <div className="w-24 h-24 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-emerald-500/30 animate-bounce-in">
-                            <CheckCircle className="w-12 h-12 text-white" />
-                        </div>
-                        <DialogHeader>
-                            <DialogTitle className="text-3xl font-black text-gray-900">Agendado! 🎉</DialogTitle>
-                            <DialogDescription className="text-base text-gray-500 pt-2">
-                                Seu horário foi reservado com sucesso no sistema.
-                            </DialogDescription>
-                        </DialogHeader>
-
-                        <div className="bg-gradient-to-br from-emerald-50 to-white border border-emerald-100 rounded-2xl p-5 my-6 text-left space-y-2 shadow-sm">
-                            <p className="text-xs text-emerald-600 uppercase font-bold tracking-wider">Resumo do Agendamento</p>
-                            <p className="text-gray-800 font-semibold">✂️ {lastBookingDetails?.service}</p>
-                            <p className="text-gray-800 font-semibold">💈 Profissional: {lastBookingDetails?.professional}</p>
-                            <p className="text-gray-800 font-semibold">📅 {lastBookingDetails?.date} às {lastBookingDetails?.time}</p>
-                        </div>
-
-                        <div className="space-y-3">
-                            <Button
-                                onClick={() => {
-                                    const message = `Olá! Acabei de agendar um(a) *${lastBookingDetails?.service}* com *${lastBookingDetails?.professional}* para o dia *${lastBookingDetails?.date}* às *${lastBookingDetails?.time}*. Gostaria de confirmar!`
-                                    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank')
-                                }}
-                                className="w-full h-14 bg-gradient-to-r from-[#25D366] to-[#20ba59] hover:from-[#20ba59] hover:to-[#1da851] text-white rounded-2xl text-base font-bold shadow-lg shadow-green-500/20 flex items-center justify-center gap-2 hover:scale-[1.02] transition-all duration-300"
-                            >
-                                <Phone className="w-5 h-5" />
-                                CONFIRMAR NO WHATSAPP
-                            </Button>
-                            <Button
-                                onClick={() => setShowSuccessDialog(false)}
-                                variant="ghost"
-                                className="w-full h-11 text-gray-500 font-medium"
-                            >
-                                OK, ENTENDI
-                            </Button>
-                        </div>
-                    </div>
-                </DialogContent>
-            </Dialog>
         </div>
     )
 }
