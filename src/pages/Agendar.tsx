@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/contexts/AuthContext'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useAgendamentos } from '@/hooks/useAgendamentos'
+import type { BookingReceipt } from '@/lib/bookingReceipt'
 import { useAgendamentosPublic } from '@/hooks/useAgendamentosPublic'
 import { useBlockedSlots } from '@/hooks/useBlockedSlots'
 import { useDisponibilidade } from '@/hooks/useDisponibilidade'
@@ -21,7 +22,7 @@ import {
 import { toast } from 'sonner'
 import { format, addDays, addMinutes, isBefore, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { Scissors, Clock, CheckCircle, CalendarOff, Ban, Mail, AlertTriangle, Info, Phone, RefreshCw, Sparkles, ChevronRight, Shield, UserPlus } from 'lucide-react'
+import { Scissors, Clock, CheckCircle, CalendarOff, Ban, Mail, AlertTriangle, Info, Phone, RefreshCw, Sparkles, ChevronRight, Shield, UserPlus, FileDown } from 'lucide-react'
 import { IS_SAO_JOAO, IS_COPA } from '../config'
 import { BARBEIROS, getBarbeiro } from '@/data/barbeiros'
 import { barbershopDateTimeToDate, formatBarbershopDateTime, getBarbershopDateKey } from '@/lib/time'
@@ -109,6 +110,7 @@ export function Agendar() {
     const [isLoggingIn, setIsLoggingIn] = useState(false)
     const [magicLinkSent, setMagicLinkSent] = useState(false)
     const [showSuccessDialog, setShowSuccessDialog] = useState(false)
+    const [lastBookingReceipt, setLastBookingReceipt] = useState<BookingReceipt | null>(null)
     const [lastBookingDetails, setLastBookingDetails] = useState<{
         service?: string,
         professional?: string,
@@ -190,6 +192,19 @@ export function Agendar() {
         setSelectedTime(null)
     }, [])
 
+    // O PDF é um recurso adicional: nenhuma falha de download pode invalidar
+    // a reserva já registrada ou provocar uma nova tentativa de agendamento.
+    const downloadReceipt = useCallback(async (receipt: BookingReceipt) => {
+        try {
+            const { downloadBookingReceipt } = await import('@/lib/bookingReceipt')
+            downloadBookingReceipt(receipt)
+        } catch {
+            toast.warning('Seu horário continua confirmado.', {
+                description: 'Não foi possível baixar o comprovante. Tente novamente pelo botão abaixo.',
+            })
+        }
+    }, [])
+
     const handleConfirmBooking = useCallback(async () => {
         if (bookingLock.current) return
         if (!selectedDate || !selectedTime || !selectedService || !selectedBarbeiro || !whatsapp) return
@@ -227,7 +242,7 @@ export function Agendar() {
                 throw new Error('Esse horário não está mais disponível. Escolha outro horário.')
             }
 
-            await createAgendamento.mutateAsync({
+            const booking = await createAgendamento.mutateAsync({
                 whatsapp,
                 nome_cliente: nomeCliente || undefined,
                 servico: service?.name || '',
@@ -242,12 +257,29 @@ export function Agendar() {
             setLastBookingDetails({
                 service: service?.name,
                 professional: getBarbeiro(selectedBarbeiro)?.nome,
-                date: format(dateTime, "dd/MM/yyyy"),
+                date: format(selectedDate, "dd/MM/yyyy"),
                 time: selectedTime
             })
 
             setShowConfirmDialog(false)
             setShowSuccessDialog(true)
+
+            // Utiliza os dados retornados pelo banco (inclusive a duração oficial).
+            // O preço é o valor mostrado ao cliente no momento da reserva.
+            setLastBookingReceipt(null)
+            if (booking?.id && booking.status === 'confirmado') {
+                const receipt: BookingReceipt = {
+                    id: booking.id,
+                    client: booking.nome_cliente || nomeCliente,
+                    professional: getBarbeiro(booking.barbeiro_id)?.nome || getBarbeiro(selectedBarbeiro)?.nome || 'Barbeiro',
+                    service: booking.servico,
+                    dataHora: booking.data_hora,
+                    duration: booking.duracao_minutos ?? null,
+                    price: service?.price ?? null,
+                }
+                setLastBookingReceipt(receipt)
+                void downloadReceipt(receipt)
+            }
 
             // Note: We don't clear the fields yet so they can be used for the WhatsApp message
             // They will be cleared when the success dialog is closed
@@ -259,7 +291,7 @@ export function Agendar() {
             bookingLock.current = false
             setIsBooking(false)
         }
-    }, [selectedDate, selectedTime, selectedService, selectedBarbeiro, whatsapp, nomeCliente, services, createAgendamento, refetchPublic, refetchAvailability])
+    }, [selectedDate, selectedTime, selectedService, selectedBarbeiro, whatsapp, nomeCliente, services, createAgendamento, refetchPublic, refetchAvailability, downloadReceipt])
 
     // Returns the reason a slot is blocked, or null if it's free
     type BlockReason = 'blocked' | 'past' | 'occupied' | 'next-occupied' | 'exceeds-hours'
@@ -1081,9 +1113,10 @@ export function Agendar() {
                     setNomeCliente('')
                     setStep('service')
                     setLastBookingDetails(null)
+                    setLastBookingReceipt(null)
                 }
             }}>
-                <DialogContent className="sm:max-w-md rounded-3xl p-8 text-center overflow-hidden relative">
+                <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl p-5 sm:p-8 text-center relative">
                     {/* Background gradient */}
                     <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/60 via-white to-white pointer-events-none" />
 
@@ -1105,7 +1138,25 @@ export function Agendar() {
                             <p className="text-gray-800 font-semibold">📅 {lastBookingDetails?.date} às {lastBookingDetails?.time}</p>
                         </div>
 
+                        <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 mb-4 text-left">
+                            <p className="font-bold text-emerald-800">Não esqueça seu horário!</p>
+                            <p className="mt-1 text-sm text-emerald-800">
+                                {lastBookingReceipt
+                                    ? 'Salve seu comprovante de agendamento no celular para consultar a data e o horário do seu atendimento sempre que precisar.'
+                                    : 'Não foi possível emitir o comprovante. Guarde uma captura de tela deste resumo para consultar seu horário.'}
+                            </p>
+                        </div>
+
                         <div className="space-y-3">
+                            {lastBookingReceipt && (
+                                <Button
+                                    onClick={() => void downloadReceipt(lastBookingReceipt)}
+                                    className="w-full min-h-12 h-auto py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm whitespace-normal"
+                                >
+                                    <FileDown className="w-5 h-5 shrink-0" />
+                                    Baixar meu comprovante (PDF)
+                                </Button>
+                            )}
                             <Button
                                 onClick={() => {
                                     const message = `Olá! Acabei de agendar um(a) *${lastBookingDetails?.service}* com *${lastBookingDetails?.professional}* para o dia *${lastBookingDetails?.date}* às *${lastBookingDetails?.time}*. Gostaria de confirmar!`
