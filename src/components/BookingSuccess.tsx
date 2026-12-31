@@ -11,7 +11,7 @@ export type BookingConfirmation = {
     receipt: BookingReceipt | null
 }
 
-type PreparedReceipt = { href: string; filename: string }
+type PreparedReceipt = { href: string; filename: string; base64: string }
 
 /** A confirmação é uma tela própria, não um modal que pode fechar no celular.
  * O documento é preparado localmente e baixado apenas após toque/clique do cliente.
@@ -43,9 +43,16 @@ export function BookingSuccess({ confirmation, whatsappNumber, onDone }: {
             .then(({ createBookingReceiptPdf, bookingReceiptFilename }) => {
                 if (disposed) return
                 const filename = bookingReceiptFilename(receipt)
-                const blob = createBookingReceiptPdf(receipt).output('blob')
-                href = URL.createObjectURL(blob)
-                setPdf({ href, filename })
+                const bytes = new Uint8Array(createBookingReceiptPdf(receipt).output('arraybuffer'))
+                const chunks: string[] = []
+                for (let offset = 0; offset < bytes.length; offset += 8192) {
+                    chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 8192)))
+                }
+                const base64 = btoa(chunks.join(''))
+                // No ambiente Vite local, sem a função da Vercel, o download
+                // continua disponível pelo link de arquivo, sem target="_blank".
+                href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+                setPdf({ href, filename, base64 })
             })
             .catch(() => {
                 if (!disposed) setFailed(true)
@@ -93,13 +100,23 @@ export function BookingSuccess({ confirmation, whatsappNumber, onDone }: {
 
                     {pdf ? (
                         <>
-                            <Button asChild className="min-h-14 w-full whitespace-normal rounded-xl bg-[#047857] py-3 text-base font-bold text-white hover:bg-[#065f46]">
-                                <a href={pdf.href} download={pdf.filename} target="_blank" rel="noopener noreferrer">
-                                    <Download className="size-5" aria-hidden="true" /> Baixar comprovante (PDF)
-                                </a>
-                            </Button>
+                            {import.meta.env.DEV ? (
+                                <Button asChild className="min-h-14 w-full whitespace-normal rounded-xl bg-[#047857] py-3 text-base font-bold text-white hover:bg-[#065f46]">
+                                    <a href={pdf.href} download={pdf.filename}>
+                                        <Download className="size-5" aria-hidden="true" /> Baixar comprovante (PDF)
+                                    </a>
+                                </Button>
+                            ) : (
+                                <form method="post" action="/api/baixar-comprovante" encType="application/x-www-form-urlencoded">
+                                    <input type="hidden" name="filename" value={pdf.filename} />
+                                    <input type="hidden" name="pdf" value={pdf.base64} />
+                                    <Button type="submit" className="min-h-14 w-full whitespace-normal rounded-xl bg-[#047857] py-3 text-base font-bold text-white hover:bg-[#065f46]">
+                                        <Download className="size-5" aria-hidden="true" /> Baixar comprovante (PDF)
+                                    </Button>
+                                </form>
+                            )}
                             <p className="text-center text-xs leading-relaxed text-[#52655b]">
-                                Se abrir uma prévia no celular, toque em compartilhar ou salvar em Arquivos.
+                                Após baixar, procure o arquivo na pasta Downloads ou Arquivos do seu aparelho.
                             </p>
                         </>
                     ) : failed ? (
