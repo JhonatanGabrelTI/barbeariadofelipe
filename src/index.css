@@ -353,49 +353,28 @@
   }
 }
 
-/* --- Scroll-triggered reveal --- */
-.scroll-reveal {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+/* Scroll entrances are progressive enhancement: never hide unobserved content. */
+@keyframes motion-reveal-up {
+  from { opacity: .35; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-
-.scroll-reveal.revealed {
-  opacity: 1;
-  transform: translateY(0);
+@keyframes motion-reveal-left {
+  from { opacity: .45; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
 }
-
-.scroll-reveal-left {
-  opacity: 0;
-  transform: translateX(-40px);
-  transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+@keyframes motion-reveal-right {
+  from { opacity: .45; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
 }
-
-.scroll-reveal-left.revealed {
-  opacity: 1;
-  transform: translateX(0);
+@keyframes motion-reveal-scale {
+  from { opacity: .45; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
-
-.scroll-reveal-right {
-  opacity: 0;
-  transform: translateX(40px);
-  transition: opacity 0.7s ease-out, transform 0.7s ease-out;
-}
-
-.scroll-reveal-right.revealed {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.scroll-reveal-scale {
-  opacity: 0;
-  transform: scale(0.9);
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-}
-
-.scroll-reveal-scale.revealed {
-  opacity: 1;
-  transform: scale(1);
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-reveal.revealed { animation: motion-reveal-up .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .scroll-reveal-left.revealed { animation: motion-reveal-left .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .scroll-reveal-right.revealed { animation: motion-reveal-right .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .scroll-reveal-scale.revealed { animation: motion-reveal-scale .65s cubic-bezier(.22, 1, .36, 1) backwards; }
 }
 
 /* --- Base animation classes --- */
@@ -1010,4 +989,187 @@
 
 .professional-soon-carousel span {
   display: inline-block;
+}
+
+/* ===== Public experience: polished, short and accessible motion ===== */
+.public-motion {
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes premium-hero-intro {
+  from { opacity: .35; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes premium-menu-intro {
+  from { opacity: .6; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes premium-step-intro {
+  from { opacity: .65; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes premium-button-shine {
+  from { transform: translateX(-150%) skewX(-20deg); }
+  to { transform: translateX(250%) skewX(-20deg); }
+}
+
+/* Keep actions readable during and after entrance animations. */
+.public-motion :is(.animate-fade-in-up, .animate-fade-in-delay-1, .animate-fade-in-delay-2, .animate-fade-in-delay-3, .animate-fade-in-delay-4, .animate-fade-in-delay-5, .animate-fade-in-delay-6) {
+  opacity: 1;
+}
+.motion-cta {
+  position: relative;
+  overflow: hidden;
+}
+.motion-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);
+  transform: translateX(-150%) skewX(-20deg);
+}
+.motion-card {
+  transition-property: transform, box-shadow, border-color;
+  transition-duration: .35s;
+  transition-timing-function: var(--motion-ease);
+}
+.nav-motion-link {
+  position: relative;
+}
+.nav-motion-link::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  height: 2px;
+  inset-inline: 27%;
+  border-radius: 999px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: center;
+}
+.nav-motion-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+.product-image-motion {
+  transition: transform .65s var(--motion-ease);
+}
+/* A service remains visibly actionable without a mouse. */
+@media (hover: none), (pointer: coarse) {
+  .service-action {
+    opacity: 1;
+    transform: none;
+  }
+}
+.service-motion:focus-within .service-action,
+a:focus-visible > .service-motion .service-action {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-motion .animate-fade-in-up { animation: premium-hero-intro .65s var(--motion-ease) backwards; }
+  .hero-motion .animate-fade-in-delay-1 { animation: premium-hero-intro .75s var(--motion-ease) .08s backwards; }
+  .hero-motion .animate-fade-in-delay-2 { animation: premium-hero-intro .65s var(--motion-ease) .16s backwards; }
+  .hero-motion .animate-fade-in-delay-3 { animation: premium-hero-intro .60s var(--motion-ease) .23s backwards; }
+  .hero-note { animation: premium-hero-intro .55s var(--motion-ease) .28s backwards; }
+  .hero-motion .animate-text-shimmer { animation-duration: 7s; }
+  .hero-motion .animate-wiggle { animation-iteration-count: 2; }
+  .hero-motion .motion-cta { animation-duration: 3.6s; animation-iteration-count: 2; }
+  .hero-motion .animate-bounce { animation-iteration-count: 3; }
+  .motion-cta, .motion-tap {
+    transition-timing-function: var(--motion-ease);
+  }
+  .motion-cta:active, .motion-tap:active {
+    transform: scale(.97);
+  }
+  .nav-motion-link::after {
+    transition: transform .28s var(--motion-ease);
+  }
+  .mobile-menu-motion {
+    animation: premium-menu-intro .26s var(--motion-ease) backwards;
+  }
+  .mobile-menu-items-motion > * {
+    animation: premium-menu-intro .32s var(--motion-ease) backwards;
+  }
+  .mobile-menu-items-motion > :nth-child(2) { animation-delay: 35ms; }
+  .mobile-menu-items-motion > :nth-child(3) { animation-delay: 70ms; }
+  .mobile-menu-items-motion > :nth-child(4) { animation-delay: 105ms; }
+  .mobile-menu-items-motion > :nth-child(n+5) { animation-delay: 140ms; }
+  .booking-step-motion {
+    animation: premium-step-intro .32s var(--motion-ease) backwards;
+  }
+  .booking-motion .booking-step-motion .animate-fade-in-up {
+    animation: premium-step-intro .38s var(--motion-ease) backwards;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .motion-card:hover {
+      transform: translateY(-5px);
+    }
+    .product-card-motion:hover .product-image-motion {
+      transform: scale(1.055);
+    }
+    .nav-motion-link:hover::after,
+    .nav-motion-link:focus-visible::after {
+      transform: scaleX(1);
+    }
+    .motion-cta:hover::after, .motion-cta:focus-visible::after {
+      animation: premium-button-shine .8s ease-out;
+    }
+  }
+}
+
+/* Respect accessibility preferences and avoid perpetual decoration on touch devices. */
+@media (hover: none), (pointer: coarse) {
+  .public-motion .animate-blob,
+  .public-motion .animate-wiggle {
+    animation: none;
+  }
+  .public-motion .motion-cta {
+    animation-iteration-count: 1;
+  }
+  .home-motion .animate-gradient {
+    animation-iteration-count: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-motion :is(.animate-fade-in-up, .animate-fade-in, .animate-fade-in-delay-1, .animate-fade-in-delay-2, .animate-fade-in-delay-3, .animate-fade-in-delay-4, .animate-fade-in-delay-5, .animate-fade-in-delay-6, .animate-float, .animate-float-slow, .animate-blob, .animate-wiggle, .animate-bounce, .animate-pulse, .animate-ping, .animate-pulse-glow, .animate-gradient, .animate-text-shimmer, .animate-shimmer, .professional-soon-carousel, .animate-star-glow),
+  .public-motion [style*="shimmer-sweep"] {
+    animation: none !important;
+  }
+  .public-motion .animate-underline-draw path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .public-motion :is(button, a, .motion-card, .product-image-motion, .nav-motion-link)::after,
+  .public-motion :is(button, a, .motion-card, .product-image-motion, .nav-motion-link) {
+    transition-duration: 0s;
+  }
+  .public-motion .motion-card:hover,
+  .public-motion .motion-cta:hover,
+  .public-motion .motion-tap:active {
+    transform: none;
+  }
+}
+
+/* A restrained light sweep on the card edge gives depth without obscuring copy. */
+.motion-card {
+  position: relative;
+}
+.motion-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(16,185,129,.24), inset 0 0 0 1px rgba(16,185,129,.14);
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .motion-card:hover::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-card::before { transition: none; }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useScrollReveal } from '@/hooks/useScrollReveal'
 import { Coffee, ShoppingBag, Check, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -23,7 +23,7 @@ const categoryIcons: Record<string, typeof Coffee> = {
 
 export function Produtos() {
     const { produtos, isLoading } = useProdutos()
-    const scrollRef = useRef<HTMLDivElement>(null)
+    const scrollRef = useScrollReveal()
 
     const handleWhatsAppClick = (productName?: string) => {
         const message = productName
@@ -33,23 +33,6 @@ export function Produtos() {
         const encodedMessage = encodeURIComponent(message)
         window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`, '_blank')
     }
-
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) entry.target.classList.add('revealed')
-                })
-            },
-            { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
-        )
-        const el = scrollRef.current
-        if (el) {
-            el.querySelectorAll('.scroll-reveal, .scroll-reveal-left, .scroll-reveal-right, .scroll-reveal-scale')
-                .forEach((child) => observer.observe(child))
-        }
-        return () => observer.disconnect()
-    }, [isLoading])
 
     // Only show active products with stock
     const activeProducts = produtos.filter(p => p.ativo)
@@ -64,7 +47,7 @@ export function Produtos() {
 
     return (
         <div
-            className="min-h-screen pt-24 pb-16 px-4 relative overflow-hidden"
+            className="public-motion product-motion min-h-screen pt-24 pb-16 px-4 relative overflow-hidden"
             ref={scrollRef}
         >
             {/* Copa do Mundo fixed background */}
@@ -154,15 +137,15 @@ export function Produtos() {
 
                                     {categoria === 'bebida' ? (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                                            {items.map(item => (
-                                                <div key={item.id} className={`scroll-reveal p-6 rounded-3xl border shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-2 hover-glow ${
+                                            {items.map((item, index) => (
+                                                <div key={item.id} style={{ animationDelay: `${(index % 3) * 65}ms` }} className={`scroll-reveal motion-card product-card-motion p-6 rounded-3xl border shadow-sm hover:shadow-lg transition-all duration-300 hover-glow ${
                                                     IS_SAO_JOAO
                                                         ? 'bg-amber-950/70 backdrop-blur-md border-amber-500/20 text-white'
                                                         : 'bg-white border-gray-100'
                                                 }`}>
                                                     {item.imagem_url && (
                                                         <div className="w-full aspect-square mb-4 rounded-2xl overflow-hidden bg-gray-50 flex items-center justify-center">
-                                                            <img src={item.imagem_url} alt={item.nome} className="w-full h-full object-cover mix-blend-multiply" />
+                                                            <img src={item.imagem_url} alt={item.nome} className="product-image-motion w-full h-full object-cover mix-blend-multiply" />
                                                         </div>
                                                     )}
                                                     <div className="flex items-center justify-between mb-2">
@@ -190,15 +173,15 @@ export function Produtos() {
                                     ) : (
                                         /* Larger card layout for care products */
                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                                            {items.map(item => (
-                                                <div key={item.id} className={`scroll-reveal group rounded-[2rem] overflow-hidden border shadow-lg hover:shadow-2xl transition-all duration-500 hover-glow ${
+                                            {items.map((item, index) => (
+                                                <div key={item.id} style={{ animationDelay: `${(index % 3) * 65}ms` }} className={`scroll-reveal motion-card product-card-motion group rounded-[2rem] overflow-hidden border shadow-lg hover:shadow-2xl transition-all duration-500 hover-glow ${
                                                     IS_SAO_JOAO
                                                         ? 'bg-amber-950/70 backdrop-blur-md border-amber-500/20'
                                                         : 'bg-white border-gray-100'
                                                 }`}>
                                                     <div className="bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center aspect-[4/3] relative overflow-hidden border-b border-gray-100">
                                                         {item.imagem_url ? (
-                                                            <img src={item.imagem_url} alt={item.nome} className="absolute inset-0 w-full h-full object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-105" />
+                                                            <img src={item.imagem_url} alt={item.nome} className="product-image-motion absolute inset-0 w-full h-full object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-105" />
                                                         ) : (
                                                             <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-gray-700 flex items-center justify-center">
                                                                 <ShoppingBag className="w-16 h-16 text-white/30 relative z-10" />
@@ -229,7 +212,7 @@ export function Produtos() {
                                                         </ul>
                                                         <Button 
                                                             onClick={() => handleWhatsAppClick(item.nome)}
-                                                            className={`w-full h-12 rounded-xl font-bold transition-all duration-300 ${
+                                                            className={`motion-tap w-full h-12 rounded-xl font-bold transition-all duration-300 ${
                                                                 IS_SAO_JOAO
                                                                     ? 'bg-amber-500 hover:bg-amber-400 text-white border-2 border-amber-400/50'
                                                                     : 'bg-gray-900 border-2 border-gray-900 text-white group-hover:bg-transparent group-hover:text-gray-900'
