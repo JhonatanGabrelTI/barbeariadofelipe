@@ -5,6 +5,7 @@ import { useServicos } from '@/hooks/useServicos'
 import { Phone, MapPin, Scissors, Star, Clock, Users, ChevronRight, Sparkles, ChevronDown, Shield, Zap, Award } from 'lucide-react'
 import { IS_SAO_JOAO, IS_COPA } from '../config'
 import { usePublicStats } from '@/hooks/usePublicStats'
+import { useScrollReveal } from '@/hooks/useScrollReveal'
 
 const defaultServices = [
     { name: 'Corte de Cabelo', price: 'R$ 35', duration: '30 min', icon: Scissors, accent: 'from-blue-500 to-blue-600' },
@@ -22,9 +23,14 @@ const fixedStats = [
 
 // Animated number counter hook
 function useCountUp(target: number, duration = 1500, shouldStart = false) {
-    const [count, setCount] = useState(0)
+    const [count, setCount] = useState(target)
     useEffect(() => {
         if (!shouldStart) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setCount(target)
+            return
+        }
+        let frame = 0
         const start = performance.now()
         const isDecimal = target % 1 !== 0
         const animate = (now: number) => {
@@ -33,33 +39,13 @@ function useCountUp(target: number, duration = 1500, shouldStart = false) {
             const eased = 1 - Math.pow(1 - progress, 3)
             const current = eased * target
             setCount(isDecimal ? Math.round(current * 10) / 10 : Math.floor(current))
-            if (progress < 1) requestAnimationFrame(animate)
+            if (progress < 1) frame = requestAnimationFrame(animate)
             else setCount(target)
         }
-        requestAnimationFrame(animate)
+        frame = requestAnimationFrame(animate)
+        return () => cancelAnimationFrame(frame)
     }, [target, duration, shouldStart])
     return count
-}
-
-function useScrollReveal() {
-    const ref = useRef<HTMLDivElement>(null)
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) entry.target.classList.add('revealed')
-                })
-            },
-            { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
-        )
-        const el = ref.current
-        if (el) {
-            el.querySelectorAll('.scroll-reveal, .scroll-reveal-left, .scroll-reveal-right, .scroll-reveal-scale')
-                .forEach((child) => observer.observe(child))
-        }
-        return () => observer.disconnect()
-    }, [])
-    return ref
 }
 
 export function Home() {
@@ -93,7 +79,7 @@ export function Home() {
         : defaultServices
 
     return (
-        <div className="min-h-screen relative overflow-hidden" ref={scrollRef}>
+        <div className="public-motion home-motion min-h-screen relative overflow-hidden" ref={scrollRef}>
             {/* Copa do Mundo fixed background — covers the entire home page */}
             {IS_COPA && (
                 <>
@@ -124,7 +110,7 @@ export function Home() {
 
             {/* ═══════════════ HERO SECTION ═══════════════ */}
             <section 
-                className={`relative min-h-[92vh] flex items-center justify-center overflow-hidden transition-all duration-500`}
+                className={`hero-motion relative min-h-[92vh] flex items-center justify-center overflow-hidden transition-all duration-500`}
             >
                 {!(IS_COPA || IS_SAO_JOAO) ? (
                     <>
@@ -247,7 +233,7 @@ export function Home() {
                     <div className="animate-fade-in-delay-3 flex flex-col sm:flex-row items-center justify-center gap-4">
                         <Link to="/agendar">
                             <Button
-                                className={`text-white px-10 py-5 rounded-full text-lg font-bold hover:scale-105 transition-all duration-300 shadow-2xl h-auto group ${
+                                className={`motion-cta text-white px-10 py-5 rounded-full text-lg font-bold hover:scale-105 transition-all duration-300 shadow-2xl h-auto group ${
                                     IS_COPA
                                         ? 'bg-gradient-to-r from-green-600 to-yellow-500 hover:from-green-700 hover:to-yellow-600 shadow-green-600/30 animate-pulse'
                                         : IS_SAO_JOAO 
@@ -262,7 +248,7 @@ export function Home() {
                         <a href="https://wa.me/5543998648935" target="_blank" rel="noopener noreferrer">
                             <Button 
                                 variant="outline" 
-                                className={`px-8 py-5 rounded-full text-lg font-semibold border-2 h-auto transition-all duration-300 ${
+                                className={`motion-tap px-8 py-5 rounded-full text-lg font-semibold border-2 h-auto transition-all duration-300 ${
                                     IS_COPA
                                         ? 'border-yellow-400 text-yellow-100 hover:bg-green-950/20 hover:border-yellow-300 bg-black/40 hover:text-white backdrop-blur-sm shadow-xl'
                                         : IS_SAO_JOAO 
@@ -275,7 +261,7 @@ export function Home() {
                             </Button>
                         </a>
                     </div>
-                    <p className={`mt-5 text-sm ${IS_COPA ? 'text-yellow-200/70 font-medium' : IS_SAO_JOAO ? 'text-orange-200/70 font-medium' : 'text-gray-500'}`}>✨ Agende em menos de 1 minuto</p>
+                    <p className={`hero-note mt-5 text-sm ${IS_COPA ? 'text-yellow-200/70 font-medium' : IS_SAO_JOAO ? 'text-orange-200/70 font-medium' : 'text-gray-500'}`}>✨ Agende em menos de 1 minuto</p>
                 </div>
 
                 {/* Bottom gradient fade (Only if not festive theme to prevent overlaying the background image texture) */}
@@ -335,10 +321,10 @@ export function Home() {
                         {services.map((service, i) => (
                             <Link to="/agendar" key={service.name}>
                                 <div
-                                    className={`scroll-reveal relative bg-white rounded-3xl p-7 border shadow-sm hover:shadow-2xl
-                               transition-all duration-300 hover:-translate-y-2 group cursor-pointer overflow-hidden
+                                    className={`scroll-reveal motion-card service-motion relative bg-white rounded-3xl p-7 border shadow-sm hover:shadow-2xl
+                               transition-all duration-300 group cursor-pointer overflow-hidden
                                ${service.popular ? 'border-emerald-200 ring-2 ring-emerald-500/15' : 'border-gray-100 hover:border-gray-200'}`}
-                                    style={{ transitionDelay: `${i * 80}ms` }}
+                                    style={{ animationDelay: `${(i % 3) * 70}ms` }}
                                 >
                                     {/* Animated background glow on hover */}
                                     <div className={`absolute inset-0 bg-gradient-to-br ${service.accent || 'from-emerald-500 to-emerald-600'} opacity-0 group-hover:opacity-[0.04] transition-opacity duration-500 rounded-3xl`} />
@@ -362,7 +348,7 @@ export function Home() {
                                             <Clock className="w-3.5 h-3.5" />
                                             <span>{service.duration}</span>
                                         </div>
-                                        <div className="text-xs font-bold text-emerald-500 opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0 transition-all duration-300 flex items-center gap-1">
+                                        <div className="service-action text-xs font-bold text-emerald-500 opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0 transition-all duration-300 flex items-center gap-1">
                                             Agendar <ChevronRight className="w-3 h-3" />
                                         </div>
                                     </div>
@@ -428,7 +414,7 @@ export function Home() {
                                 Agende agora e garanta o melhor horário para você. Atendimento profissional e de qualidade.
                             </p>
                             <Link to="/agendar">
-                                <Button className="bg-white text-emerald-600 hover:bg-emerald-50 px-10 h-14 rounded-2xl font-black text-lg shadow-xl shadow-black/10 hover:scale-105 transition-all duration-300 group">
+                                <Button className="motion-cta bg-white text-emerald-600 hover:bg-emerald-50 px-10 h-14 rounded-2xl font-black text-lg shadow-xl shadow-black/10 hover:scale-105 transition-all duration-300 group">
                                     Agendar Meu Horário
                                     <ChevronRight className="w-5 h-5 ml-1 group-hover:translate-x-1 transition-transform" />
                                 </Button>
@@ -515,8 +501,14 @@ function StatCard({ stat, delay }: {
     const count = useCountUp(stat.numericValue, 1800, started)
 
     useEffect(() => {
+        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
         const observer = new IntersectionObserver(
-            ([entry]) => { if (entry.isIntersecting) setStarted(true) },
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setStarted(true)
+                    observer.disconnect()
+                }
+            },
             { threshold: 0.4 }
         )
         if (ref.current) observer.observe(ref.current)
@@ -534,9 +526,9 @@ function StatCard({ stat, delay }: {
         <div
             ref={ref}
             className="scroll-reveal text-center group"
-            style={{ transitionDelay: `${delay}ms` }}
+            style={{ animationDelay: `${delay / 2}ms` }}
         >
-            <div className="bg-white rounded-3xl p-8 shadow-lg shadow-gray-100 border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden">
+            <div className="motion-card bg-white rounded-3xl p-8 shadow-lg shadow-gray-100 border border-gray-100 hover:shadow-xl transition-all duration-300 relative overflow-hidden">
                 {/* Background glow on hover */}
                 <div className="absolute inset-0 bg-gradient-to-br from-transparent to-transparent group-hover:from-emerald-50/30 group-hover:to-transparent transition-all duration-500" />
                 <div className={`relative inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br ${stat.bg} rounded-2xl mb-4 ${stat.hoverBg} group-hover:scale-110 transition-all duration-300 shadow-sm`}>

@@ -15,7 +15,7 @@ export function Navbar() {
     const isActive = (path: string) => location.pathname === path
 
     return (
-        <nav className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-colors duration-500 ${
+        <nav className={`public-motion nav-motion fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-colors duration-500 ${
             IS_COPA
                 ? 'border-yellow-500/20 shadow-lg shadow-yellow-500/[0.01] bg-[#051C12]/80'
                 : IS_SAO_JOAO 
@@ -41,11 +41,12 @@ export function Navbar() {
                     </Link>
  
                      {/* Desktop Navigation */}
-                     <div className="hidden md:flex items-center gap-1">
+                     <div className="nav-motion-links hidden md:flex items-center gap-1">
                          <Link
                              to="/"
+                             aria-current={isActive('/') ? 'page' : undefined}
                              className={[
-                                 'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200',
+                                 'nav-motion-link px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200',
                                  isActive('/') 
                                      ? (IS_COPA ? 'bg-yellow-500/20 text-yellow-400 font-bold' : IS_SAO_JOAO ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600') 
                                      : (IS_COPA ? 'text-gray-200 hover:text-yellow-400 hover:bg-yellow-500/10' : IS_SAO_JOAO ? 'text-gray-600 hover:text-orange-600 hover:bg-orange-50/50' : 'text-gray-600 hover:text-emerald-600 hover:bg-emerald-50/50')
@@ -55,8 +56,9 @@ export function Navbar() {
                          </Link>
                          <Link
                              to="/agendar"
+                             aria-current={isActive('/agendar') ? 'page' : undefined}
                              className={[
-                                 'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200',
+                                 'nav-motion-link px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200',
                                  isActive('/agendar') 
                                      ? (IS_COPA ? 'bg-yellow-500/20 text-yellow-400 font-bold' : IS_SAO_JOAO ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600') 
                                      : (IS_COPA ? 'text-gray-200 hover:text-yellow-400 hover:bg-yellow-500/10' : IS_SAO_JOAO ? 'text-gray-600 hover:text-orange-600 hover:bg-orange-50/50' : 'text-gray-600 hover:text-emerald-600 hover:bg-emerald-50/50')
@@ -66,8 +68,9 @@ export function Navbar() {
                          </Link>
                          <Link
                              to="/produtos"
+                             aria-current={isActive('/produtos') ? 'page' : undefined}
                              className={[
-                                 'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-1.5',
+                                 'nav-motion-link px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-1.5',
                                  isActive('/produtos') 
                                      ? (IS_COPA ? 'bg-yellow-500/20 text-yellow-400 font-bold' : IS_SAO_JOAO ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600') 
                                      : (IS_COPA ? 'text-gray-200 hover:text-yellow-400 hover:bg-yellow-500/10' : IS_SAO_JOAO ? 'text-gray-600 hover:text-orange-600 hover:bg-orange-50/50' : 'text-gray-600 hover:text-emerald-600 hover:bg-emerald-50/50')
@@ -81,8 +84,9 @@ export function Navbar() {
                                  {isAdmin && (
                                      <Link
                                          to="/painel"
+                                         aria-current={isActive('/painel') ? 'page' : undefined}
                                          className={[
-                                             'px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-1.5',
+                                             'nav-motion-link px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-1.5',
                                              isActive('/painel') 
                                                  ? (IS_COPA ? 'bg-yellow-500/20 text-yellow-400 font-bold' : IS_SAO_JOAO ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600') 
                                                  : (IS_COPA ? 'text-gray-200 hover:text-yellow-400 hover:bg-yellow-500/10' : IS_SAO_JOAO ? 'text-gray-600 hover:text-orange-600 hover:bg-orange-50/50' : 'text-gray-600 hover:text-emerald-600 hover:bg-emerald-50/50')
@@ -103,7 +107,7 @@ export function Navbar() {
                          )}
                          <div className={`w-px h-6 mx-2 ${IS_COPA ? 'bg-yellow-500/20' : 'bg-gray-200'}`} />
                          <Link to="/agendar">
-                             <Button className={`text-white rounded-full px-6 transition-all duration-300 hover:scale-105 font-bold shadow-lg ${
+                             <Button className={`motion-cta text-white rounded-full px-6 transition-all duration-300 hover:scale-105 font-bold shadow-lg ${
                                  IS_COPA
                                      ? 'bg-gradient-to-r from-green-600 to-yellow-500 hover:from-green-700 hover:to-yellow-600 shadow-green-600/20'
                                      : IS_SAO_JOAO 
@@ -118,7 +122,9 @@ export function Navbar() {
                      {/* Mobile Menu Button */}
                      <button
                          onClick={() => setIsOpen(!isOpen)}
-                         className={`md:hidden p-2 rounded-xl transition-colors ${
+                         aria-expanded={isOpen}
+                         aria-label={isOpen ? 'Fechar menu' : 'Abrir menu'}
+                         className={`motion-tap md:hidden p-2 rounded-xl transition-colors ${
                              IS_COPA 
                                ? 'text-gray-200 hover:bg-yellow-500/10 hover:text-yellow-400' 
                                : IS_SAO_JOAO 
@@ -133,14 +139,14 @@ export function Navbar() {
  
              {/* Mobile Menu */}
              {isOpen && (
-                 <div className={`md:hidden backdrop-blur-xl border-t animate-fade-in ${
+                 <div className={`md:hidden backdrop-blur-xl border-t mobile-menu-motion ${
                      IS_COPA 
                        ? 'border-yellow-500/15 bg-[#051C12]/95' 
                        : IS_SAO_JOAO 
                          ? 'border-orange-100/50 bg-white/95' 
                          : 'border-emerald-100/50 bg-white/95'
                  }`}>
-                     <div className="px-4 py-4 space-y-2">
+                     <div className="mobile-menu-items-motion px-4 py-4 space-y-2">
                          <Link
                              to="/"
                              onClick={() => setIsOpen(false)}
@@ -205,7 +211,7 @@ export function Navbar() {
                          )}
                          <div className="pt-2">
                              <Link to="/agendar" onClick={() => setIsOpen(false)}>
-                                 <Button className={`w-full text-white rounded-full transition-all duration-300 font-bold shadow-lg ${
+                                 <Button className={`motion-cta w-full text-white rounded-full transition-all duration-300 font-bold shadow-lg ${
                                      IS_COPA
                                          ? 'bg-gradient-to-r from-green-600 to-yellow-500 hover:from-green-700 hover:to-yellow-600 shadow-green-600/20'
                                          : IS_SAO_JOAO 

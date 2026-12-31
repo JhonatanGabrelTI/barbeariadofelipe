@@ -398,7 +398,7 @@ export function Agendar() {
     const currentStepIndex = stepsArray.indexOf(step)
 
     return (
-        <div className="min-h-screen pt-24 pb-16 px-4 relative overflow-hidden">
+        <div className="public-motion booking-motion min-h-screen pt-24 pb-16 px-4 relative overflow-hidden">
             {/* Copa do Mundo fixed background */}
             {IS_COPA ? (
                 <>
@@ -541,7 +541,7 @@ export function Agendar() {
                     STEP 1: Service Selection
                 ───────────────────────────────────────────── */}
                 {step === 'service' && (
-                    <div className="animate-fade-in">
+                    <div className="booking-step-motion">
                         <h2 className="text-xl font-bold text-gray-800 mb-2 text-center">Escolha o Serviço</h2>
                         <p className="text-sm text-gray-400 text-center mb-8">Selecione o serviço que você deseja realizar</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -588,7 +588,7 @@ export function Agendar() {
                     STEP 2: Professional Selection
                 ───────────────────────────────────────────── */}
                 {multiBarberEnabled && step === 'professional' && (
-                    <div className="animate-fade-in">
+                    <div className="booking-step-motion">
                         <div className="flex items-center justify-between mb-6">
                             <div>
                                 <h2 className="text-xl font-bold text-gray-800">Escolha o Profissional</h2>
@@ -667,7 +667,7 @@ export function Agendar() {
                     STEP 3: Date & Time Selection
                 ───────────────────────────────────────────── */}
                 {step === 'datetime' && (
-                    <div className="animate-fade-in">
+                    <div className="booking-step-motion">
                         <div className="flex items-center justify-between mb-6">
                             <div>
                                 <h2 className="text-xl font-bold text-gray-800">Escolha Data e Horário</h2>
@@ -847,7 +847,7 @@ export function Agendar() {
                     STEP 4: Review
                 ───────────────────────────────────────────── */}
                 {step === 'review' && selectedDate && selectedTime && selectedServiceData && (
-                    <div className="animate-fade-in max-w-lg mx-auto">
+                    <div className="booking-step-motion max-w-lg mx-auto">
                         <div className="flex items-center justify-between mb-6">
                             <div>
                                 <h2 className="text-xl font-bold text-gray-800">Confirme seu Agendamento</h2>
