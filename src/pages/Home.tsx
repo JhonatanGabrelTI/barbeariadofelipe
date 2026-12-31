@@ -331,7 +331,7 @@ export function Home() {
 
                                     {/* Popular badge */}
                                     {service.popular && (
-                                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-1 rounded-full shadow-lg shadow-emerald-500/30 flex items-center gap-1">
+                                        <div className="absolute top-0 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-1 rounded-full shadow-lg shadow-emerald-500/30 flex items-center gap-1">
                                             <Star className="w-3 h-3" /> Mais pedido
                                         </div>
                                     )}
